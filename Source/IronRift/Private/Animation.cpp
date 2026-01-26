@@ -20,10 +20,9 @@ void UAnimation::NativeInitializeAnimation()
 void UAnimation::NativeUpdateAnimation(float DeltaTime)
 {
 	Super::NativeUpdateAnimation(DeltaTime);
-
 	if (Player)
 	{
-		
+		IsFalling = CharacterMovement->IsFalling();
 		GroundSpeed = UKismetMathLibrary::VSizeXY(CharacterMovement->Velocity);
 	}
 }

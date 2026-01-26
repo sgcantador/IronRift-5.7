@@ -26,8 +26,8 @@ protected:
 	void MouseX(float Speed);
 	void MouseY(float Speed);
 
-	void Crouch();
-	void UnCrouch();
+	void StartCrouch();
+	void StopCrouch();
 
 	void Sprint();
 	void StopSprint();
