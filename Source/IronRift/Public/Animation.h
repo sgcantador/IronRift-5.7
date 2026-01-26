@@ -24,4 +24,6 @@ public:
 	class UCharacterMovementComponent* CharacterMovement;
 	UPROPERTY(BlueprintReadOnly)
 	float GroundSpeed;
+	UPROPERTY(BlueprintReadOnly)
+	bool IsFalling;
 };
