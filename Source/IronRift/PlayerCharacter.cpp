@@ -6,6 +6,8 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h" 
+#include "Animation/AnimMontage.h"
+#include "Animation/AnimInstance.h"
 #include "BaseWeapon.h"
 
 APlayerCharacter::APlayerCharacter()
@@ -45,6 +47,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	PlayerInputComponent->BindAction(TEXT("Crouch"), EInputEvent::IE_Pressed, this, &APlayerCharacter::StartCrouch);
 	PlayerInputComponent->BindAction(TEXT("Crouch"), EInputEvent::IE_Released, this, &APlayerCharacter::StopCrouch);
 	PlayerInputComponent->BindAction(TEXT("Sprint"), EInputEvent::IE_Released, this, &APlayerCharacter::StopSprint);
+	PlayerInputComponent->BindAction(TEXT("Attack"), EInputEvent::IE_Pressed, this, &APlayerCharacter::Attack);
 }
 
 void APlayerCharacter::MoveForward(float Speed)
@@ -116,8 +119,18 @@ void APlayerCharacter::StopSprint()
 void APlayerCharacter::EKeyPressed()
 {
 	ABaseWeapon* OverlappingWeapon = Cast<ABaseWeapon>(OverlappingItem);
-	if (OverlappingWeapon)
+	if (OverlappingWeapon && State == ECharacterState::ECS_Unequipped)
 	{
 		OverlappingWeapon->Equip(GetMesh(), TEXT("RightHandSocket"));
+		State = ECharacterState::ECS_Equipped;
+	}
+}
+
+void APlayerCharacter::Attack()
+{
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (AnimInstance && AttackMontage)
+	{
+
 	}
 }

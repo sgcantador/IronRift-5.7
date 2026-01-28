@@ -4,12 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "BaseCharacter.h"
+#include "CharacterStates.h"
 #include "PlayerCharacter.generated.h"
 
 class USpringArmComponent;
 class UCameraComponent;
 class AItem;
 class UCharacterMovementComponent;
+class UAnimMontage;
 
 UCLASS()
 class IRONRIFT_API APlayerCharacter : public ABaseCharacter
@@ -34,6 +36,10 @@ protected:
 
 	void EKeyPressed();
 
+	void Attack();
+
+	UPROPERTY(BlueprintReadOnly)
+	ECharacterState State = ECharacterState::ECS_Unequipped;
 private:
 	UPROPERTY(EditAnywhere)
 	USpringArmComponent* SpringArm;
@@ -42,5 +48,6 @@ private:
 	UPROPERTY(VisibleInstanceOnly)
 	AItem* OverlappingItem;
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-
+	UPROPERTY(EditAnywhere)
+	UAnimMontage* AttackMontage;
 };
