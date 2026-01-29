@@ -7,6 +7,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h" 
 #include "Animation/AnimMontage.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "Animation/AnimInstance.h"
 #include "BaseWeapon.h"
 
@@ -48,6 +49,15 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	PlayerInputComponent->BindAction(TEXT("Crouch"), EInputEvent::IE_Released, this, &APlayerCharacter::StopCrouch);
 	PlayerInputComponent->BindAction(TEXT("Sprint"), EInputEvent::IE_Released, this, &APlayerCharacter::StopSprint);
 	PlayerInputComponent->BindAction(TEXT("Attack"), EInputEvent::IE_Pressed, this, &APlayerCharacter::Attack);
+}
+
+void APlayerCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	GroundSpeed = UKismetMathLibrary::VSizeXY(this->GetCharacterMovement()->Velocity);
+
+	GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 0.5f);
 }
 
 void APlayerCharacter::MoveForward(float Speed)
@@ -129,8 +139,27 @@ void APlayerCharacter::EKeyPressed()
 void APlayerCharacter::Attack()
 {
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if (AnimInstance && AttackMontage)
+	if (State == ECharacterState::ECS_Equipped && AnimInstance && AttackMontage && Action == ECharacterAction::ECA_Unoccupied)
 	{
-
+		AnimInstance->Montage_Play(AttackMontage);
+		if (GroundSpeed > 400) 
+		{
+			AnimInstance->Montage_JumpToSection(TEXT("Running"), AttackMontage);
+		}
+		else
+		{
+			AnimInstance->Montage_JumpToSection(AttackSection, AttackMontage);
+		}
+			Action = ECharacterAction::ECA_Attacking;
 	}
+}
+
+void APlayerCharacter::SelectAttack()
+{
+
+}
+
+void APlayerCharacter::AttackReset()
+{
+	AttackSection = "1";
 }

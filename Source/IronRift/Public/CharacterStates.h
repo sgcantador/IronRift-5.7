@@ -6,3 +6,10 @@ enum class ECharacterState : uint8
 	ECS_Unequipped UMETA(DisplayName = "Unequipped"),
 	ECS_Equipped UMETA(DisplayName = "Equipped")
 };
+
+UENUM(BlueprintType)
+enum class ECharacterAction : uint8
+{
+	ECA_Unoccupied UMETA(DisplayName = "Unoccipied"),
+	ECA_Attacking UMETA(DisplayName = "Attacking")
+};

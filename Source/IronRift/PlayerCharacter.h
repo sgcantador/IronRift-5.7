@@ -21,6 +21,7 @@ class IRONRIFT_API APlayerCharacter : public ABaseCharacter
 public:
 	APlayerCharacter();
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	virtual void Tick(float DeltaTime) override;
 	FORCEINLINE void SetOverlappingItem(AItem* Item) { OverlappingItem = Item; }
 protected:
 	void MoveForward(float Speed);
@@ -38,8 +39,13 @@ protected:
 
 	void Attack();
 
+	void SelectAttack();
+	void AttackReset();
+
 	UPROPERTY(BlueprintReadOnly)
 	ECharacterState State = ECharacterState::ECS_Unequipped;
+	UPROPERTY(BlueprintReadOnly)
+	ECharacterAction Action = ECharacterAction::ECA_Unoccupied;
 private:
 	UPROPERTY(EditAnywhere)
 	USpringArmComponent* SpringArm;
@@ -50,4 +56,7 @@ private:
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	UPROPERTY(EditAnywhere)
 	UAnimMontage* AttackMontage;
+	float GroundSpeed;
+	FName AttackSection = "1";
+	FTimerHandle ResetCombo;
 };
