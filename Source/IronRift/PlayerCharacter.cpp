@@ -10,6 +10,7 @@
 #include "Kismet/KismetMathLibrary.h"
 #include "Animation/AnimInstance.h"
 #include "BaseWeapon.h"
+#include "GroomComponent.h"
 
 APlayerCharacter::APlayerCharacter()
 {
@@ -22,6 +23,9 @@ APlayerCharacter::APlayerCharacter()
 	SpringArm->SetupAttachment(GetRootComponent());
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(SpringArm);
+	Hair = CreateDefaultSubobject<UGroomComponent>(TEXT("Hair"));
+	Hair->SetupAttachment(GetMesh());
+	Hair->AttachmentName = FString("head");
 
 
 	bUseControllerRotationPitch = false;
@@ -57,11 +61,12 @@ void APlayerCharacter::Tick(float DeltaTime)
 
 	GroundSpeed = UKismetMathLibrary::VSizeXY(this->GetCharacterMovement()->Velocity);
 
-	GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 0.5f);
+	GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 1.f);
 }
 
 void APlayerCharacter::MoveForward(float Speed)
 {
+	if (Action != ECharacterAction::ECA_Unoccupied) { return; }
 	if (Controller && (Speed != 0.f))
 	{
 		const FRotator ControlRotation = GetControlRotation();
@@ -73,6 +78,7 @@ void APlayerCharacter::MoveForward(float Speed)
 
 void APlayerCharacter::MoveRight(float Speed)
 {
+	if (Action != ECharacterAction::ECA_Unoccupied) { return; }
 	if (Controller && (Speed != 0.f))
 	{
 		const FRotator ControlRotation = GetControlRotation();
@@ -100,6 +106,7 @@ void APlayerCharacter::MouseY(float Speed)
 
 void APlayerCharacter::StartCrouch()
 {
+	if (Action != ECharacterAction::ECA_Unoccupied) { return; }
 	Crouch();
 }
 
@@ -131,15 +138,68 @@ void APlayerCharacter::EKeyPressed()
 	ABaseWeapon* OverlappingWeapon = Cast<ABaseWeapon>(OverlappingItem);
 	if (OverlappingWeapon && State == ECharacterState::ECS_Unequipped)
 	{
-		OverlappingWeapon->Equip(GetMesh(), TEXT("RightHandSocket"));
-		State = ECharacterState::ECS_Equipped;
+		EquipToHand(OverlappingWeapon);
 	}
+	else
+	{
+
+		if (CanDisarm())
+		{
+			SheathWeapon();
+		}
+		if (CanArm())
+		{
+			DrawWeapon();
+		}
+	}
+}
+
+void APlayerCharacter::EquipToHand(ABaseWeapon* OverlappingWeapon)
+{
+	OverlappingWeapon->Equip(GetMesh(), TEXT("RightHandSocket"));
+	EquippedWeapon = OverlappingWeapon;
+	OverlappingItem = nullptr;
+	State = ECharacterState::ECS_Equipped;
+}
+
+void APlayerCharacter::DrawWeapon()
+{
+	PlayDisarm(FName("Draw"));
+	Action = ECharacterAction::ECA_Equipping;
+	State = ECharacterState::ECS_Equipped;
+}
+
+void APlayerCharacter::SheathWeapon()
+{
+	PlayDisarm(FName("Sheath"));
+	Action = ECharacterAction::ECA_Equipping;
+	State = ECharacterState::ECS_Unequipped;
+}
+
+void APlayerCharacter::PlayDisarm(FName Arm)
+{
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (AnimInstance && DisarmMontage)
+	{
+		AnimInstance->Montage_Play(DisarmMontage);
+		AnimInstance->Montage_JumpToSection(Arm, DisarmMontage);
+	}
+}
+
+bool APlayerCharacter::CanDisarm()
+{
+	return Action == ECharacterAction::ECA_Unoccupied && EquippedWeapon != nullptr && State == ECharacterState::ECS_Equipped;
+}
+
+bool APlayerCharacter::CanArm()
+{
+	return Action == ECharacterAction::ECA_Unoccupied && EquippedWeapon != nullptr && State == ECharacterState::ECS_Unequipped;
 }
 
 void APlayerCharacter::Attack()
 {
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if (State == ECharacterState::ECS_Equipped && AnimInstance && AttackMontage && Action == ECharacterAction::ECA_Unoccupied)
+	if (CanAttack(AnimInstance))
 	{
 		AnimInstance->Montage_Play(AttackMontage);
 		if (GroundSpeed > 400) 
@@ -149,17 +209,60 @@ void APlayerCharacter::Attack()
 		else
 		{
 			AnimInstance->Montage_JumpToSection(AttackSection, AttackMontage);
+			SelectAttack();
 		}
 			Action = ECharacterAction::ECA_Attacking;
 	}
 }
 
+bool APlayerCharacter::CanAttack(UAnimInstance* AnimInstance)
+{
+	return State == ECharacterState::ECS_Equipped && AnimInstance && AttackMontage && Action == ECharacterAction::ECA_Unoccupied;
+}
+
 void APlayerCharacter::SelectAttack()
 {
-
+	if (AttackSection == "1")
+	{
+		AttackSection = "2";
+	}
+	else if (AttackSection == "2")
+	{
+		AttackSection = "3";
+	}
+	else if (AttackSection == "3")
+	{
+		AttackSection = "1";
+	}
 }
 
 void APlayerCharacter::AttackReset()
 {
 	AttackSection = "1";
+}
+
+void APlayerCharacter::AttackEnd()
+{
+	Action = ECharacterAction::ECA_Unoccupied;
+}
+
+void APlayerCharacter::Disarm()
+{
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->AttachMeshToSocket(GetMesh(), FName("pelvisSocket"));
+	}
+}
+
+void APlayerCharacter::Arm()
+{
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->AttachMeshToSocket(GetMesh(), FName("RightHandSocket"));
+	}
+}
+
+void APlayerCharacter::FinishDisarm()
+{
+	Action = ECharacterAction::ECA_Unoccupied;
 }

@@ -11,5 +11,6 @@ UENUM(BlueprintType)
 enum class ECharacterAction : uint8
 {
 	ECA_Unoccupied UMETA(DisplayName = "Unoccipied"),
-	ECA_Attacking UMETA(DisplayName = "Attacking")
+	ECA_Attacking UMETA(DisplayName = "Attacking"),
+	ECA_Equipping UMETA(DisplayName = "Equipping")
 };
