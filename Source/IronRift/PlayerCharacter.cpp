@@ -53,6 +53,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	PlayerInputComponent->BindAction(TEXT("Crouch"), EInputEvent::IE_Released, this, &APlayerCharacter::StopCrouch);
 	PlayerInputComponent->BindAction(TEXT("Sprint"), EInputEvent::IE_Released, this, &APlayerCharacter::StopSprint);
 	PlayerInputComponent->BindAction(TEXT("Attack"), EInputEvent::IE_Pressed, this, &APlayerCharacter::Attack);
+	PlayerInputComponent->BindAction(TEXT("HeavyAttack"), EInputEvent::IE_Pressed, this, &APlayerCharacter::HeavyAttack);
 }
 
 void APlayerCharacter::Tick(float DeltaTime)
@@ -61,7 +62,13 @@ void APlayerCharacter::Tick(float DeltaTime)
 
 	GroundSpeed = UKismetMathLibrary::VSizeXY(this->GetCharacterMovement()->Velocity);
 
-	GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 1.f);
+}
+
+void APlayerCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	DefaultFriction = Movement->GroundFriction;
+	DefaultBraking = Movement->BrakingFrictionFactor;
 }
 
 void APlayerCharacter::MoveForward(float Speed)
@@ -107,7 +114,14 @@ void APlayerCharacter::MouseY(float Speed)
 void APlayerCharacter::StartCrouch()
 {
 	if (Action != ECharacterAction::ECA_Unoccupied) { return; }
-	Crouch();
+	if (GroundSpeed > 400)
+	{
+		TrySlide();
+	}
+	else
+	{
+		Crouch();
+	}
 }
 
 void APlayerCharacter::StopCrouch()
@@ -206,8 +220,18 @@ void APlayerCharacter::Attack()
 		{
 			AnimInstance->Montage_JumpToSection(TEXT("Running"), AttackMontage);
 		}
+		else if (IsMovingBack())
+		{
+			AnimInstance->Montage_JumpToSection(TEXT("Backing"), AttackMontage);
+		}
+		else if (Action == ECharacterAction::ECA_Sliding)
+		{
+			AnimInstance->Montage_JumpToSection(TEXT("Slide"), AttackMontage);
+		}
 		else
 		{
+			GetWorldTimerManager().ClearTimer(ResetCombo);
+			GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 2.f);
 			AnimInstance->Montage_JumpToSection(AttackSection, AttackMontage);
 			SelectAttack();
 		}
@@ -239,6 +263,64 @@ void APlayerCharacter::SelectAttack()
 void APlayerCharacter::AttackReset()
 {
 	AttackSection = "1";
+}
+
+bool APlayerCharacter::IsMovingBack()
+{
+	FVector Velocity = GetVelocity();
+	Velocity.Z = 0.f;
+
+	if (Velocity.IsNearlyZero()) { return false; }
+
+	FVector Forward = GetActorForwardVector();
+
+	float Dot = FVector::DotProduct(Forward.GetSafeNormal(), Velocity.GetSafeNormal());
+
+	return Dot < -0.3f;
+}
+
+void APlayerCharacter::HeavyAttack()
+{
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (CanAttack(AnimInstance))
+	{
+		AnimInstance->Montage_Play(AttackMontage);
+		AnimInstance->Montage_JumpToSection(TEXT("Charged"), AttackMontage);
+	}
+}
+
+void APlayerCharacter::TrySlide()
+{
+	if (CannotSlide()) { return; }
+	StartSlide();
+}
+
+bool APlayerCharacter::CannotSlide()
+{
+	return Action == ECharacterAction::ECA_Sliding || GroundSpeed < 360 || !Movement->IsMovingOnGround();
+}
+
+void APlayerCharacter::StartSlide()
+{
+	Action = ECharacterAction::ECA_Sliding;
+
+	Crouch();
+
+	Movement->GroundFriction = SlideFriction;
+	Movement->BrakingFrictionFactor = 0.f;
+
+
+	FVector SlideDir = GetActorForwardVector();
+	LaunchCharacter(SlideDir * SlideImpulse, true, true);
+	PlayAnimMontage(SlideMontage);
+}
+
+void APlayerCharacter::FinishSlide()
+{
+	Action = ECharacterAction::ECA_Unoccupied;
+	Movement->GroundFriction = DefaultFriction;
+	Movement->BrakingFrictionFactor = DefaultBraking;
+	UnCrouch();
 }
 
 void APlayerCharacter::AttackEnd()

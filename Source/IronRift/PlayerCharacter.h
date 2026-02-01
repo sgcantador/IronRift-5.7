@@ -24,6 +24,7 @@ public:
 	APlayerCharacter();
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void Tick(float DeltaTime) override;
+	virtual void BeginPlay() override;
 	FORCEINLINE void SetOverlappingItem(AItem* Item) { OverlappingItem = Item; }
 protected:
 	/*
@@ -57,6 +58,18 @@ protected:
 	bool CanAttack(UAnimInstance* AnimInstance);
 	void SelectAttack();
 	void AttackReset();
+	bool IsMovingBack();
+
+	void HeavyAttack();
+
+	/*
+	* SLIDE
+	*/
+	void TrySlide();
+	bool CannotSlide();
+	void StartSlide();
+	UFUNCTION(BlueprintCallable)
+	void FinishSlide();
 
 	/*
 	* NOTIFY
@@ -93,6 +106,8 @@ private:
 	UAnimMontage* AttackMontage;
 	UPROPERTY(EditAnywhere)
 	UAnimMontage* DisarmMontage;
+	UPROPERTY(EditAnywhere)
+	UAnimMontage* SlideMontage;
 
 	/*
 	* CHARACTER
@@ -115,4 +130,17 @@ private:
 	*/
 	UPROPERTY(VisibleInstanceOnly)
 	AItem* OverlappingItem;
+
+	/*
+	* SLIDE
+	*/
+	UPROPERTY(EditAnywhere)
+	float SlideImpulse = 600.f;
+	UPROPERTY(EditAnywhere)
+	float SlideDuration = 0.8f;
+	UPROPERTY(EditAnywhere)
+	float SlideFriction = 0.1f;
+	float DefaultFriction;
+	float DefaultBraking;
+
 };
