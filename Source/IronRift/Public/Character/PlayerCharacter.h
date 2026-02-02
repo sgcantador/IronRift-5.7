@@ -3,8 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "BaseCharacter.h"
-#include "CharacterStates.h"
+#include "Character/BaseCharacter.h"
+#include "Character/CharacterStates.h"
 #include "PlayerCharacter.generated.h"
 
 class USpringArmComponent;
@@ -26,6 +26,8 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void BeginPlay() override;
 	FORCEINLINE void SetOverlappingItem(AItem* Item) { OverlappingItem = Item; }
+	UFUNCTION(BlueprintCallable)
+	void SetWeaponCollision(ECollisionEnabled::Type Collision);
 protected:
 	/*
 	* MOVEMENT
@@ -114,8 +116,10 @@ private:
 	*/
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	float GroundSpeed;
+	/*UPROPERTY(VisibleAnywhere)
+	UGroomComponent* Hair;*/
 	UPROPERTY(VisibleAnywhere)
-	UGroomComponent* Hair;
+	USkeletalMeshComponent* HairMesh;
 
 	/*
 	* COMBAT

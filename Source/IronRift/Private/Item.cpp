@@ -3,7 +3,7 @@
 
 #include "Item.h"
 #include "Components/CapsuleComponent.h"
-#include "PlayerCharacter.h"
+#include "Character/PlayerCharacter.h"
 
 
 
