@@ -18,4 +18,5 @@ class IRONRIFT_API AOni : public ABaseCharacter
 public:
 	AOni();
 	virtual void Tick(float DeltaTime) override;
+	virtual void GetHit(const FVector& ImpactPoint) override;
 };

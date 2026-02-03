@@ -26,4 +26,7 @@ void ABaseCharacter::Tick(float DeltaTime)
 
 }
 
+void ABaseCharacter::GetHit(const FVector& ImpactPoint)
+{
 
+}

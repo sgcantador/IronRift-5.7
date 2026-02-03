@@ -7,6 +7,7 @@
 #include "Components/BoxComponent.h"
 #include "Character/PlayerCharacter.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Interfaces/HitInterface.h"
 
 ABaseWeapon::ABaseWeapon()
 {
@@ -16,9 +17,9 @@ ABaseWeapon::ABaseWeapon()
 	WeaponBox->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Overlap);
 	WeaponBox->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
 
-	BoxTraceStart = CreateDefaultSubobject<USceneComponent>(TEXT("Start"));
+	BoxTraceStart = CreateDefaultSubobject<USceneComponent>(TEXT("StartPoint"));
 	BoxTraceStart->SetupAttachment(GetRootComponent());
-	BoxTraceEnd = CreateDefaultSubobject<USceneComponent>(TEXT("Start"));
+	BoxTraceEnd = CreateDefaultSubobject<USceneComponent>(TEXT("EndPoint"));
 	BoxTraceEnd->SetupAttachment(GetRootComponent());
 }
 
@@ -50,11 +51,6 @@ UBoxComponent* ABaseWeapon::GetWeaponBox()
 	return WeaponBox;
 }
 
-void ABaseWeapon::SetWeaponCollision(ECollisionEnabled::Type Collision)
-{
-	WeaponBox->SetCollisionEnabled(Collision);
-}
-
 void ABaseWeapon::BeginPlay()
 {
 	Super::BeginPlay();
@@ -82,4 +78,12 @@ void ABaseWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor*
 		BoxHit,
 		true
 	);
+	if (BoxHit.GetActor())
+	{
+		IHitInterface* HitInterface = Cast<IHitInterface>(BoxHit.GetActor());
+		if (HitInterface)
+		{
+			HitInterface->GetHit(BoxHit.ImpactPoint);
+		}
+	}
 }

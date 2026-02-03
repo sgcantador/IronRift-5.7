@@ -6,6 +6,7 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h" 
+#include "Components/BoxComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Animation/AnimInstance.h"
@@ -71,6 +72,19 @@ void APlayerCharacter::BeginPlay()
 	Super::BeginPlay();
 	DefaultFriction = Movement->GroundFriction;
 	DefaultBraking = Movement->BrakingFrictionFactor;
+}
+
+void APlayerCharacter::SetWeaponCollision(ECollisionEnabled::Type Collision)
+{
+	if (EquippedWeapon && EquippedWeapon->GetWeaponBox())
+	{
+		EquippedWeapon->GetWeaponBox()->SetCollisionEnabled(Collision);
+	}
+}
+
+void APlayerCharacter::GetHit(const FVector& ImpactPoint)
+{
+	Super::GetHit(ImpactPoint);
 }
 
 void APlayerCharacter::MoveForward(float Speed)

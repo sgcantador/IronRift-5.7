@@ -18,3 +18,8 @@ void AOni::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 }
+
+void AOni::GetHit(const FVector& ImpactPoint)
+{
+	Super::GetHit(ImpactPoint);
+}

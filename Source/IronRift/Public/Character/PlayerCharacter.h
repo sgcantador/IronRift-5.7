@@ -28,6 +28,7 @@ public:
 	FORCEINLINE void SetOverlappingItem(AItem* Item) { OverlappingItem = Item; }
 	UFUNCTION(BlueprintCallable)
 	void SetWeaponCollision(ECollisionEnabled::Type Collision);
+	virtual void GetHit(const FVector& ImpactPoint) override;
 protected:
 	/*
 	* MOVEMENT

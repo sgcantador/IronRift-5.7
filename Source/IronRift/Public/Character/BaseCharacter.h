@@ -3,13 +3,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Interfaces/HitInterface.h"
 #include "BaseCharacter.generated.h"
 
 
 
 
 UCLASS()
-class IRONRIFT_API ABaseCharacter : public ACharacter
+class IRONRIFT_API ABaseCharacter : public ACharacter, public IHitInterface
 {
 	GENERATED_BODY()
 
@@ -18,6 +19,7 @@ public:
 	ABaseCharacter();
 	
 	virtual void Tick(float DeltaTime) override;
+	virtual void GetHit(const FVector& ImpactPoint) override;
 
 protected:
 	
