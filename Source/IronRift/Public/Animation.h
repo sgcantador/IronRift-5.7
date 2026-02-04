@@ -21,6 +21,8 @@ public:
 	UPROPERTY(BlueprintReadOnly)
 	class APlayerCharacter* Player;
 	UPROPERTY(BlueprintReadOnly)
+	class AOni* Oni;
+	UPROPERTY(BlueprintReadOnly)
 	class UCharacterMovementComponent* CharacterMovement;
 	UPROPERTY(BlueprintReadOnly)
 	float GroundSpeed;

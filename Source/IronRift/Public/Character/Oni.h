@@ -6,9 +6,8 @@
 #include "Character/BaseCharacter.h"
 #include "Oni.generated.h"
 
-/**
- * 
- */
+class UAnimMontage;
+
 UCLASS()
 class IRONRIFT_API AOni : public ABaseCharacter
 {
@@ -19,4 +18,9 @@ public:
 	AOni();
 	virtual void Tick(float DeltaTime) override;
 	virtual void GetHit(const FVector& ImpactPoint) override;
+
+private:
+	float GroundSpeed;
+	UPROPERTY(EditAnywhere)
+	UAnimMontage* HitReact;
 };

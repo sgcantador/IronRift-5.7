@@ -79,6 +79,7 @@ void APlayerCharacter::SetWeaponCollision(ECollisionEnabled::Type Collision)
 	if (EquippedWeapon && EquippedWeapon->GetWeaponBox())
 	{
 		EquippedWeapon->GetWeaponBox()->SetCollisionEnabled(Collision);
+		EquippedWeapon->IgnoreActors.Empty();
 	}
 }
 
@@ -303,6 +304,7 @@ void APlayerCharacter::HeavyAttack()
 		AnimInstance->Montage_Play(AttackMontage);
 		AnimInstance->Montage_JumpToSection(TEXT("Charged"), AttackMontage);
 	}
+	Action = ECharacterAction::ECA_Attacking;
 }
 
 void APlayerCharacter::TrySlide()
