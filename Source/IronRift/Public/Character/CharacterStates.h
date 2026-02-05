@@ -10,8 +10,15 @@ enum class ECharacterState : uint8
 UENUM(BlueprintType)
 enum class ECharacterAction : uint8
 {
-	ECA_Unoccupied UMETA(DisplayName = "Unoccipied"),
+	ECA_Unoccupied UMETA(DisplayName = "Unoccupied"),
 	ECA_Attacking UMETA(DisplayName = "Attacking"),
 	ECA_Equipping UMETA(DisplayName = "Equipping"),
 	ECA_Sliding UMETA(DisplayName = "Sliding")
+};
+
+UENUM(BlueprintType)
+enum class ECharacterAlive : uint8
+{
+	ECA_Alive UMETA(DisplayName = "Alive"),
+	ECA_Dead UMETA(DisplayName = "Dead")
 };

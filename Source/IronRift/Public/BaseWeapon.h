@@ -35,4 +35,6 @@ private:
 	USceneComponent* BoxTraceStart;
 	UPROPERTY(VisibleAnywhere)
 	USceneComponent* BoxTraceEnd;
+	UPROPERTY(EditAnywhere)
+	float Damage = 25;
 };

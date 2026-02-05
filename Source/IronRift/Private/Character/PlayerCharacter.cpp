@@ -191,6 +191,8 @@ void APlayerCharacter::EquipToHand(ABaseWeapon* OverlappingWeapon)
 	EquippedWeapon = OverlappingWeapon;
 	OverlappingItem = nullptr;
 	State = ECharacterState::ECS_Equipped;
+	OverlappingWeapon->SetOwner(this);
+	OverlappingWeapon->SetInstigator(this);
 }
 
 void APlayerCharacter::DrawWeapon()

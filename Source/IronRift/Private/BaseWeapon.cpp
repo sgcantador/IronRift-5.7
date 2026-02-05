@@ -8,6 +8,7 @@
 #include "Character/PlayerCharacter.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Interfaces/HitInterface.h"
+#include "Kismet/GameplayStatics.h"
 
 ABaseWeapon::ABaseWeapon()
 {
@@ -81,6 +82,13 @@ void ABaseWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor*
 		EDrawDebugTrace::None,
 		BoxHit,
 		true
+	);
+	UGameplayStatics::ApplyDamage(
+		BoxHit.GetActor(),
+		Damage,
+		GetInstigator()->GetController(),
+		this,
+		UDamageType::StaticClass()
 	);
 	if (BoxHit.GetActor())
 	{

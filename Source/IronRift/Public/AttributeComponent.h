@@ -15,6 +15,9 @@ class IRONRIFT_API UAttributeComponent : public UActorComponent
 public:	
 	UAttributeComponent();
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	float GetHealthPercent() { return Health / MaxHealth; }
+	void RecieveDamage(float Damage);
+	bool IsAlive() { return Health > 0.f; }
 
 protected:
 

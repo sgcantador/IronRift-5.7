@@ -6,9 +6,8 @@
 #include "Components/WidgetComponent.h"
 #include "HealthBarComponent.generated.h"
 
-/**
- * 
- */
+class UHealthBar;
+
 UCLASS()
 class IRONRIFT_API UHealthBarComponent : public UWidgetComponent
 {
@@ -16,4 +15,7 @@ class IRONRIFT_API UHealthBarComponent : public UWidgetComponent
 	
 public:
 	void SetHealthPercent(float Percent);
+private:
+	UPROPERTY()
+	UHealthBar* HealthBarWidget;
 };

@@ -25,4 +25,5 @@ protected:
 	virtual void BeginPlay() override;
 	UPROPERTY(VisibleAnywhere)
 	UAttributeComponent* Attributes;
+	void Die();
 };

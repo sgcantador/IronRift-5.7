@@ -3,6 +3,7 @@
 #include "Character/BaseCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "AttributeComponent.h"
+#include "Character/CharacterStates.h"
 
 
 
@@ -19,6 +20,12 @@ void ABaseCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	
+}
+
+void ABaseCharacter::Die()
+{
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SetLifeSpan(3.f);
 }
 
 
