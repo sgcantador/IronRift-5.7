@@ -7,7 +7,7 @@
 #include "BaseCharacter.generated.h"
 
 
-
+class UAttributeComponent;
 
 UCLASS()
 class IRONRIFT_API ABaseCharacter : public ACharacter, public IHitInterface
@@ -22,7 +22,7 @@ public:
 	virtual void GetHit(const FVector& ImpactPoint) override;
 
 protected:
-	
 	virtual void BeginPlay() override;
-
+	UPROPERTY(VisibleAnywhere)
+	UAttributeComponent* Attributes;
 };

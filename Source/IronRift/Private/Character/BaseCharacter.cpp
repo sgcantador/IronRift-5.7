@@ -2,6 +2,7 @@
 
 #include "Character/BaseCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include "AttributeComponent.h"
 
 
 
@@ -10,6 +11,7 @@ ABaseCharacter::ABaseCharacter()
 
 	PrimaryActorTick.bCanEverTick = true;
 
+	Attributes = CreateDefaultSubobject<UAttributeComponent>(TEXT("Attributes"));
 }
 
 

@@ -7,6 +7,7 @@
 #include "Oni.generated.h"
 
 class UAnimMontage;
+class UHealthBarComponent;
 
 UCLASS()
 class IRONRIFT_API AOni : public ABaseCharacter
@@ -23,4 +24,6 @@ private:
 	float GroundSpeed;
 	UPROPERTY(EditAnywhere)
 	UAnimMontage* HitReact;
+	UPROPERTY(VisibleAnywhere)
+	UHealthBarComponent* HealthBarWidget;
 };
