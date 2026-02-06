@@ -21,6 +21,7 @@ public:
 	AOni();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+	AActor* ChoosePatrolTarget();
 	virtual void GetHit(const FVector& ImpactPoint) override;
 	FName CalculateHitDirection(const FVector& ImpactPoint);
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
@@ -28,6 +29,8 @@ public:
 
 protected:
 	virtual void Die();
+	bool InTargetRange(AActor* Target, double Radious);
+	void MoveToTarget(AActor* Target);
 private:
 	float GroundSpeed;
 	UPROPERTY(EditAnywhere)
@@ -47,4 +50,7 @@ private:
 	UPROPERTY(EditInstanceOnly)
 	TArray<AActor*>PatrolTargets;
 	AAIController* EnemyController;
+	double PatrolRadious = 200.f;
+	FTimerHandle PatrolTimer;
+	void PatrolTimerFinished();
 };

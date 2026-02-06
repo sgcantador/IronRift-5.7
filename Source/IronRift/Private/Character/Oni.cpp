@@ -10,6 +10,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "AIController.h"
 #include "NavigationPath.h"
+#include "Navigation/PathFollowingComponent.h"
 
 AOni::AOni()
 {
@@ -50,13 +51,43 @@ void AOni::Tick(float DeltaTime)
 	GroundSpeed = UKismetMathLibrary::VSizeXY(this->GetCharacterMovement()->Velocity);
 	if (CombatTarget)
 	{
-		const double DistanceToTarget = (CombatTarget->GetActorLocation() - CombatTarget->GetActorLocation()).Size();
-		if (DistanceToTarget > CombatRadious)
+		if (!InTargetRange(CombatTarget, CombatRadious))
 		{
 			CombatTarget = nullptr;
-			SpawnHealthBar(false);
+			if (HealthBarWidget)
+			{
+				SpawnHealthBar(false);
+			}
 		}
 	}
+	if (PatrolTarget)
+	{
+		if (InTargetRange(PatrolTarget, PatrolRadious))
+		{
+			PatrolTarget = ChoosePatrolTarget();
+			MoveToTarget(PatrolTarget);
+		}
+	}
+	GetWorldTimerManager().SetTimer(PatrolTimer, this, &AOni::PatrolTimerFinished, 5.f);
+}
+
+AActor* AOni::ChoosePatrolTarget()
+{
+	TArray<AActor*> ValidTargets;
+	for (auto Target : PatrolTargets)
+	{
+		if (Target != PatrolTarget)
+		{
+			ValidTargets.AddUnique(Target);
+		}
+	}
+	const int32 NumPatrolTargets = ValidTargets.Num();
+	if (NumPatrolTargets > 0)
+	{
+		const int32 TargetSelection = FMath::RandRange(0, NumPatrolTargets - 1);
+		return ValidTargets[TargetSelection];
+	}
+	return nullptr;
 }
 
 void AOni::GetHit(const FVector& ImpactPoint)
@@ -136,4 +167,25 @@ void AOni::Die()
 		AnimInstance->Montage_JumpToSection(TEXT("Default"), DieAnimation);
 	}
 	Alive = ECharacterAlive::ECA_Dead;
+}
+
+bool AOni::InTargetRange(AActor* Target, double Radious)
+{
+	if (Target == nullptr) { return false; }
+	const double DistanceToTarget = ((Target->GetActorLocation() - GetActorLocation()).Size());
+	return DistanceToTarget <= Radious;
+}
+
+void AOni::MoveToTarget(AActor* Target)
+{
+	if (EnemyController == nullptr || Target == nullptr) { return; }
+	FAIMoveRequest MoveRequest;
+	MoveRequest.SetGoalActor(Target);
+	MoveRequest.SetAcceptanceRadius(15.f);
+	EnemyController->MoveTo(MoveRequest);
+}
+
+void AOni::PatrolTimerFinished()
+{
+	MoveToTarget(PatrolTarget);
 }
