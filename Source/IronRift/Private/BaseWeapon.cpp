@@ -69,12 +69,12 @@ void ABaseWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor*
 		ActorsToIgnore.AddUnique(Actor);
 	}
 	ActorsToIgnore.Add(this);
-	FHitResult BoxHit;
-	UKismetSystemLibrary::BoxTraceSingle(
+	TArray<FHitResult> BoxHit;
+	UKismetSystemLibrary::BoxTraceMulti(
 		this,
 		Start,
 		End,
-		FVector(5.f, 5.f, 5.f),
+		FVector(20.f, 20.f, 20.f),
 		BoxTraceStart->GetComponentRotation(),
 		ETraceTypeQuery::TraceTypeQuery1,
 		false,
@@ -83,20 +83,26 @@ void ABaseWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor*
 		BoxHit,
 		true
 	);
-	UGameplayStatics::ApplyDamage(
-		BoxHit.GetActor(),
-		Damage,
-		GetInstigator()->GetController(),
-		this,
-		UDamageType::StaticClass()
-	);
-	if (BoxHit.GetActor())
+	for (const FHitResult& Hit : BoxHit)
 	{
-		IHitInterface* HitInterface = Cast<IHitInterface>(BoxHit.GetActor());
-		if (HitInterface)
+		AActor* HitActor = Hit.GetActor();
+		if (!HitActor) continue;
+
+		if (IgnoreActors.Contains(HitActor)) continue;
+
+		// Damage
+		UGameplayStatics::ApplyDamage(
+			HitActor,
+			Damage,
+			GetInstigator()->GetController(),
+			this,
+			UDamageType::StaticClass()
+		);
+		if (IHitInterface* HitInterface = Cast<IHitInterface>(HitActor))
 		{
-			HitInterface->GetHit(BoxHit.ImpactPoint);
+			HitInterface->GetHit(Hit.ImpactPoint);
 		}
-		IgnoreActors.AddUnique(BoxHit.GetActor());
+
+		IgnoreActors.AddUnique(HitActor);
 	}
 }
