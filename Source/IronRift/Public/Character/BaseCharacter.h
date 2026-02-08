@@ -18,12 +18,15 @@ public:
 
 	ABaseCharacter();
 	
-	virtual void Tick(float DeltaTime) override;
-	virtual void GetHit(const FVector& ImpactPoint) override;
-
-protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
+
+	virtual void GetHit(const FVector& ImpactPoint) override;
+	FName CalculateHitDirection(const FVector& ImpactPoint);
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+protected:
 	UPROPERTY(VisibleAnywhere)
 	UAttributeComponent* Attributes;
 	void Die();
+	void PlayAnimation(const FName& Section, UAnimMontage* Montage);
 };

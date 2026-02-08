@@ -72,6 +72,7 @@ void APlayerCharacter::BeginPlay()
 	Super::BeginPlay();
 	DefaultFriction = Movement->GroundFriction;
 	DefaultBraking = Movement->BrakingFrictionFactor;
+	Tags.Add(TEXT("Player"));
 }
 
 void APlayerCharacter::SetWeaponCollision(ECollisionEnabled::Type Collision)

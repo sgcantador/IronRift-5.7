@@ -11,6 +11,7 @@
 #include "AIController.h"
 #include "NavigationPath.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "Perception/PawnSensingComponent.h"
 
 AOni::AOni()
 {
@@ -22,6 +23,8 @@ AOni::AOni()
 	HealthBarWidget = CreateDefaultSubobject<UHealthBarComponent>(TEXT("HealthBar"));
 	HealthBarWidget->SetupAttachment(GetRootComponent());
 
+	PawnSensing = CreateDefaultSubobject<UPawnSensingComponent>(TEXT("PawnSensing"));
+
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	bUseControllerRotationYaw = false;
 	bUseControllerRotationPitch = false;
@@ -31,78 +34,42 @@ AOni::AOni()
 void AOni::BeginPlay()
 {
 	Super::BeginPlay();
+
 	SpawnHealthBar(false);
+
 	EnemyController = Cast<AAIController>(GetController());
-	if (EnemyController && PatrolTarget)
+	MoveToTarget(PatrolTarget);
+
+	//Bind the delegate so PawnSeen works
+	if (PawnSensing)
 	{
-		FAIMoveRequest MoveRequest;
-		MoveRequest.SetGoalActor(PatrolTarget);
-		MoveRequest.SetAcceptanceRadius(15.f);
-		FNavPathSharedPtr NavPath;
-		EnemyController->MoveTo(MoveRequest, &NavPath);
-		TArray<FNavPathPoint>& PathPoints = NavPath->GetPathPoints();
+		PawnSensing->OnSeePawn.AddDynamic(this, &AOni::PawnSeen);
 	}
 }
-
 
 void AOni::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	GroundSpeed = UKismetMathLibrary::VSizeXY(this->GetCharacterMovement()->Velocity);
-	if (CombatTarget)
-	{
-		if (!InTargetRange(CombatTarget, CombatRadious))
-		{
-			CombatTarget = nullptr;
-			if (HealthBarWidget)
-			{
-				SpawnHealthBar(false);
-			}
-		}
-	}
-	if (PatrolTarget)
-	{
-		if (InTargetRange(PatrolTarget, PatrolRadious))
-		{
-			PatrolTarget = ChoosePatrolTarget();
-			MoveToTarget(PatrolTarget);
-		}
-	}
-	GetWorldTimerManager().SetTimer(PatrolTimer, this, &AOni::PatrolTimerFinished, 5.f);
-}
 
-AActor* AOni::ChoosePatrolTarget()
-{
-	TArray<AActor*> ValidTargets;
-	for (auto Target : PatrolTargets)
+	if(State > EEnemyState::EES_Patrolling && State != EEnemyState::EES_Dead)
 	{
-		if (Target != PatrolTarget)
-		{
-			ValidTargets.AddUnique(Target);
-		}
+		CheckCombatTarget();
 	}
-	const int32 NumPatrolTargets = ValidTargets.Num();
-	if (NumPatrolTargets > 0)
+	else
 	{
-		const int32 TargetSelection = FMath::RandRange(0, NumPatrolTargets - 1);
-		return ValidTargets[TargetSelection];
+		CheckPatrolTarget();
 	}
-	return nullptr;
 }
 
 void AOni::GetHit(const FVector& ImpactPoint)
 {
 	Super::GetHit(ImpactPoint);
+
 	SpawnHealthBar(true);
-	if (Attributes && Attributes->IsAlive()) 
+	if (Attributes && Attributes->IsAlive())
 	{
 		FName Section = CalculateHitDirection(ImpactPoint);
-		UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-		if (AnimInstance && HitReact)
-		{
-			AnimInstance->Montage_Play(HitReact);
-			AnimInstance->Montage_JumpToSection(Section, HitReact);
-		}
+		PlayAnimation(Section, HitReact);
 	}
 	else
 	{
@@ -112,66 +79,158 @@ void AOni::GetHit(const FVector& ImpactPoint)
 
 FName AOni::CalculateHitDirection(const FVector& ImpactPoint)
 {
-	const FVector Forward = GetActorForwardVector();
-	const FVector ToHit = (ImpactPoint - GetActorLocation()).GetSafeNormal();
-	const double CosTheta = FVector::DotProduct(Forward, ToHit);
-	double Theta = FMath::Acos(CosTheta);
-	Theta = FMath::RadiansToDegrees(Theta);
-	const FVector CrossProduct = FVector::CrossProduct(Forward, ToHit);
-	if (CrossProduct.Z < 0)
-	{
-		Theta *= -1.f;
-	}
-	FName Section = TEXT("Back");
-	if (Theta >= -45.f && Theta <= 45.f)
-	{
-		Section = TEXT("Front");
-	}
-	else if (Theta >= -135.f && Theta < -45.f)
-	{
-		Section = TEXT("Left");
-	}
-	else if (Theta >= 45.f && Theta < 135.f)
-	{
-		Section = TEXT("Right");
-	}
-	return Section;
+	return Super::CalculateHitDirection(ImpactPoint);
 }
-
 float AOni::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
-	if (Attributes && HealthBarWidget)
-	{
-		Attributes->RecieveDamage(DamageAmount);
-		HealthBarWidget->SetHealthPercent(Attributes->GetHealthPercent());
-	}
-	CombatTarget = EventInstigator->GetPawn();
-	return DamageAmount;
-}
-void AOni::SpawnHealthBar(bool IsVisible)
-{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
 	if (HealthBarWidget)
 	{
-		HealthBarWidget->SetVisibility(IsVisible);
+		//Update HealthBar
+		HealthBarWidget->SetHealthPercent(Attributes->GetHealthPercent());
+	}
+	//Set target to whoever hit it and start chase
+	CombatTarget = EventInstigator->GetPawn();
+	StartChasing();
+	return DamageAmount;
+}
+
+void AOni::CheckPatrolTarget()
+
+{
+	if (PatrolTarget)
+	{
+		if (InTargetRange(PatrolTarget, PatrolRadious))
+		{
+			PatrolTarget = ChoosePatrolTarget();
+			GetWorldTimerManager().SetTimer(PatrolTimer, this, &AOni::PatrolTimerFinished, 5.f);
+		}
 	}
 }
 
-void AOni::Die()
+void AOni::LoseInterest()
 {
-	Super::Die();
 	SpawnHealthBar(false);
-	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if (AnimInstance && DieAnimation)
+	CombatTarget = nullptr;
+}
+
+void AOni::StartPatrolling()
+{
+	State = EEnemyState::EES_Patrolling;
+	GetCharacterMovement()->MaxWalkSpeed = PatrolSpeed;
+	MoveToTarget(PatrolTarget);
+}
+
+AActor* AOni::ChoosePatrolTarget()
+{
+	//Create an array with all Targets but the last they went so it doesnt repeat
+	TArray<AActor*> ValidTargets;
+	for (auto Target : PatrolTargets)
 	{
-		AnimInstance->Montage_Play(DieAnimation);
-		AnimInstance->Montage_JumpToSection(TEXT("Default"), DieAnimation);
+		if (Target != PatrolTarget)
+		{
+			ValidTargets.AddUnique(Target);
+		}
 	}
-	Alive = ECharacterAlive::ECA_Dead;
+	//Select random target from the ValidTargets
+	const int32 NumPatrolTargets = ValidTargets.Num();
+	if (NumPatrolTargets > 0)
+	{
+		const int32 TargetSelection = FMath::RandRange(0, NumPatrolTargets - 1);
+		return ValidTargets[TargetSelection];
+	}
+	return nullptr;
+}
+
+void AOni::PawnSeen(APawn* SeenPawn)
+{
+	const bool bShouldChaseTarget =
+		Alive != ECharacterAlive::ECA_Dead &&
+		State != EEnemyState::EES_Chasing &&
+		State < EEnemyState::EES_Attacking &&
+		SeenPawn->ActorHasTag(TEXT("Player"));
+
+	if (bShouldChaseTarget)
+	{
+		CombatTarget = SeenPawn;
+		ClearPatrolTimer();
+		StartChasing();
+	}
+}
+
+void AOni::CheckCombatTarget()
+{
+	if (IsOutsideCombatRadious())
+	{
+		ClearAttackTimer();
+		LoseInterest();
+		StartPatrolling();
+	}
+	else if (IsOutsideAttackRadious() && State != EEnemyState::EES_Chasing)
+	{
+		StartChasing();
+	}
+	else if (IsInsideAttackRadious() && State != EEnemyState::EES_Attacking)
+	{
+		StartAttackTimer();
+	}
+}
+
+void AOni::StartChasing()
+{
+	State = EEnemyState::EES_Chasing;
+	GetCharacterMovement()->MaxWalkSpeed = ChaseSpeed;
+	MoveToTarget(CombatTarget);
+}
+
+void AOni::Attack()
+{
+	PlayAnimation(TEXT("Default"), AttackMontage);
+}
+
+void AOni::StartAttackTimer()
+{
+	State = EEnemyState::EES_Attacking;
+	const float AttackTime = FMath::RandRange(AttackMin, AttackMax);
+	GetWorldTimerManager().SetTimer(AttackTimer, this, &AOni::Attack, AttackTime);
+}
+
+void AOni::ClearAttackTimer()
+{
+	GetWorldTimerManager().ClearTimer(AttackTimer);
+}
+
+void AOni::ClearPatrolTimer()
+{
+	GetWorldTimerManager().ClearTimer(PatrolTimer);
+}
+
+void AOni::PatrolTimerFinished()
+{
+	MoveToTarget(PatrolTarget);
+}
+
+bool AOni::IsInsideAttackRadious()
+{
+	return InTargetRange(CombatTarget, AttackRadious);
+}
+
+bool AOni::IsOutsideAttackRadious()
+{
+	return !InTargetRange(CombatTarget, AttackRadious);
+}
+
+bool AOni::IsOutsideCombatRadious()
+{
+	return !InTargetRange(CombatTarget, CombatRadious);
 }
 
 bool AOni::InTargetRange(AActor* Target, double Radious)
 {
+	//If there isnt a target return
 	if (Target == nullptr) { return false; }
+	//Calculate distance to the target and if it is smaller than the radious go there
 	const double DistanceToTarget = ((Target->GetActorLocation() - GetActorLocation()).Size());
 	return DistanceToTarget <= Radious;
 }
@@ -185,7 +244,24 @@ void AOni::MoveToTarget(AActor* Target)
 	EnemyController->MoveTo(MoveRequest);
 }
 
-void AOni::PatrolTimerFinished()
+void AOni::SpawnHealthBar(bool IsVisible)
 {
-	MoveToTarget(PatrolTarget);
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(IsVisible);
+	}
+}
+
+void AOni::Die()
+{
+	Super::Die();
+	SpawnHealthBar(false);
+	PlayAnimation(TEXT("Default"), DieAnimation);
+	Alive = ECharacterAlive::ECA_Dead;
+	State = EEnemyState::EES_Dead;
+}
+
+void AOni::PlayAnimation(const FName& Section, UAnimMontage* Montage)
+{
+	Super::PlayAnimation(Section, Montage);
 }
