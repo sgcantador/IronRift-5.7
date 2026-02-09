@@ -3,10 +3,7 @@
 
 #include "Character/Oni.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/BoxComponent.h"
 #include "Kismet/KismetMathLibrary.h"
-#include "Kismet/KismetSystemLibrary.h"
-#include "Kismet/GameplayStatics.h"
 #include "Animation/AnimInstance.h"
 #include "HUD/HealthBarComponent.h"
 #include "AttributeComponent.h"
@@ -28,13 +25,6 @@ AOni::AOni()
 
 	PawnSensing = CreateDefaultSubobject<UPawnSensingComponent>(TEXT("PawnSensing"));
 
-	HitBox = CreateDefaultSubobject<UBoxComponent>(TEXT("HitBox"));
-	HitBox->SetupAttachment(GetMesh());
-	BoxTraceStart = CreateDefaultSubobject<USceneComponent>(TEXT("StartPoint"));
-	BoxTraceStart->SetupAttachment(GetRootComponent());
-	BoxTraceEnd = CreateDefaultSubobject<USceneComponent>(TEXT("EndPoint"));
-	BoxTraceEnd->SetupAttachment(GetRootComponent());
-
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	bUseControllerRotationYaw = false;
 	bUseControllerRotationPitch = false;
@@ -46,7 +36,6 @@ void AOni::BeginPlay()
 	Super::BeginPlay();
 
 	SpawnHealthBar(false);
-	Tags.Add(TEXT("Enemy"));
 
 	EnemyController = Cast<AAIController>(GetController());
 	MoveToTarget(PatrolTarget);
@@ -56,14 +45,13 @@ void AOni::BeginPlay()
 	{
 		PawnSensing->OnSeePawn.AddDynamic(this, &AOni::PawnSeen);
 	}
-	HitBox->OnComponentBeginOverlap.AddDynamic(this, &AOni::OnBoxOverlap);
 }
 
 void AOni::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if(State > EEnemyState::EES_Patrolling && Alive != ECharacterAlive::ECA_Dead)
+	if(State > EEnemyState::EES_Patrolling && State != EEnemyState::EES_Dead)
 	{
 		CheckCombatTarget();
 	}
@@ -185,10 +173,7 @@ void AOni::CheckCombatTarget()
 	}
 	else if (IsInsideAttackRadious() && State != EEnemyState::EES_Attacking)
 	{
-		if (CanAttack())
-		{
-			StartAttackTimer();
-		}
+		StartAttackTimer();
 	}
 }
 
@@ -202,58 +187,6 @@ void AOni::StartChasing()
 void AOni::Attack()
 {
 	PlayAnimation(TEXT("Default"), AttackMontage);
-	State = EEnemyState::EES_Engaged;
-}
-
-void AOni::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
-{
-	if (this->ActorHasTag(TEXT("Enemy")) && OtherActor->ActorHasTag(TEXT("Enemy"))) { return; }
-	const FVector Start = BoxTraceStart->GetComponentLocation();
-	const FVector End = BoxTraceEnd->GetComponentLocation();
-
-	TArray<AActor*> ActorsToIgnore;
-	for (AActor* Actor : IgnoreActors)
-	{
-		ActorsToIgnore.AddUnique(Actor);
-	}
-	ActorsToIgnore.Add(this);
-	TArray<FHitResult> BoxHit;
-	UKismetSystemLibrary::BoxTraceMulti(
-		this,
-		Start,
-		End,
-		FVector(30.f, 30.f, 30.f),
-		BoxTraceStart->GetComponentRotation(),
-		ETraceTypeQuery::TraceTypeQuery1,
-		false,
-		ActorsToIgnore,
-		EDrawDebugTrace::None,
-		BoxHit,
-		true
-	);
-	for (const FHitResult& Hit : BoxHit)
-	{
-		if (this->ActorHasTag(TEXT("Enemy")) && OtherActor->ActorHasTag(TEXT("Enemy"))) { return; }
-		AActor* HitActor = Hit.GetActor();
-		if (!HitActor) continue;
-
-		if (IgnoreActors.Contains(HitActor)) continue;
-
-		// Damage
-		UGameplayStatics::ApplyDamage(
-			HitActor,
-			Damage,
-			GetInstigator()->GetController(),
-			this,
-			UDamageType::StaticClass()
-		);
-		if (IHitInterface* HitInterface = Cast<IHitInterface>(HitActor))
-		{
-			HitInterface->GetHit(Hit.ImpactPoint);
-		}
-
-		IgnoreActors.AddUnique(HitActor);
-	}
 }
 
 void AOni::StartAttackTimer()
@@ -302,11 +235,6 @@ bool AOni::InTargetRange(AActor* Target, double Radious)
 	return DistanceToTarget <= Radious;
 }
 
-bool AOni::CanAttack()
-{
-	return IsInsideAttackRadious() && Alive != ECharacterAlive::ECA_Dead && State != EEnemyState::EES_Engaged;
-}
-
 void AOni::MoveToTarget(AActor* Target)
 {
 	if (EnemyController == nullptr || Target == nullptr) { return; }
@@ -330,21 +258,10 @@ void AOni::Die()
 	SpawnHealthBar(false);
 	PlayAnimation(TEXT("Default"), DieAnimation);
 	Alive = ECharacterAlive::ECA_Dead;
+	State = EEnemyState::EES_Dead;
 }
 
 void AOni::PlayAnimation(const FName& Section, UAnimMontage* Montage)
 {
 	Super::PlayAnimation(Section, Montage);
-}
-
-void AOni::AttackEnd()
-{
-	State = EEnemyState::EES_NoState;
-	CheckCombatTarget();
-}
-
-void AOni::SetHitbox(ECollisionEnabled::Type Collision)
-{
-	HitBox->SetCollisionEnabled(Collision);
-	IgnoreActors.Empty();
 }

@@ -30,11 +30,6 @@ APlayerCharacter::APlayerCharacter()
 	Hair->SetupAttachment(GetMesh());
 	Hair->AttachmentName = FString("head");*/
 
-	GetMesh()->SetCollisionObjectType(ECollisionChannel::ECC_WorldDynamic);
-	GetMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, ECollisionResponse::ECR_Block);
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_WorldDynamic, ECollisionResponse::ECR_Overlap);
-	GetMesh()->SetGenerateOverlapEvents(true);
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = false;
@@ -92,16 +87,6 @@ void APlayerCharacter::SetWeaponCollision(ECollisionEnabled::Type Collision)
 void APlayerCharacter::GetHit(const FVector& ImpactPoint)
 {
 	Super::GetHit(ImpactPoint);
-}
-
-FName APlayerCharacter::CalculateHitDirection(const FVector& ImpactPoint)
-{
-	return Super::CalculateHitDirection(ImpactPoint);
-}
-
-float APlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
-{
-	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 }
 
 void APlayerCharacter::MoveForward(float Speed)
