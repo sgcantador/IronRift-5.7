@@ -3,7 +3,10 @@
 
 #include "Character/Oni.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SceneComponent.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kismet/GameplayStatics.h"
 #include "Animation/AnimInstance.h"
 #include "HUD/HealthBarComponent.h"
 #include "AttributeComponent.h"
@@ -24,6 +27,11 @@ AOni::AOni()
 	HealthBarWidget->SetupAttachment(GetRootComponent());
 
 	PawnSensing = CreateDefaultSubobject<UPawnSensingComponent>(TEXT("PawnSensing"));
+
+	BoxTraceStart = CreateDefaultSubobject<USceneComponent>(TEXT("Start"));
+	BoxTraceStart->SetupAttachment(GetMesh(), TEXT("Start"));
+	BoxTraceEnd = CreateDefaultSubobject<USceneComponent>(TEXT("End"));
+	BoxTraceEnd->SetupAttachment(GetMesh(), TEXT("End"));
 
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	bUseControllerRotationYaw = false;
@@ -51,13 +59,64 @@ void AOni::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if(State > EEnemyState::EES_Patrolling && State != EEnemyState::EES_Dead)
+	if(State > EEnemyState::EES_Patrolling && Alive != ECharacterAlive::ECA_Dead)
 	{
 		CheckCombatTarget();
 	}
 	else
 	{
 		CheckPatrolTarget();
+	}
+}
+
+void AOni::AttackTrace()
+{
+
+	const FVector Start = BoxTraceStart->GetComponentLocation();
+	const FVector End = BoxTraceEnd->GetComponentLocation();
+
+	TArray<AActor*> ActorsToIgnore;
+	for (AActor* Actor : IgnoreActors)
+	{
+		ActorsToIgnore.AddUnique(Actor);
+	}
+	ActorsToIgnore.Add(this);
+	ActorsToIgnore.Add(GetOwner());
+	TArray<FHitResult> BoxHit;
+	UKismetSystemLibrary::BoxTraceMulti(
+		this,
+		Start,
+		End,
+		FVector(20.f, 20.f, 20.f),
+		BoxTraceStart->GetComponentRotation(),
+		ETraceTypeQuery::TraceTypeQuery1,
+		false,
+		ActorsToIgnore,
+		EDrawDebugTrace::None,
+		BoxHit,
+		true
+	);
+	for (const FHitResult& Hit : BoxHit)
+	{
+		AActor* HitActor = Hit.GetActor();
+		if (!HitActor || HitActor->ActorHasTag(TEXT("Enemy"))) continue;
+
+		if (IgnoreActors.Contains(HitActor)) continue;
+
+
+		if (IHitInterface* HitInterface = Cast<IHitInterface>(HitActor))
+		{
+			UGameplayStatics::ApplyDamage(
+				HitActor,
+				Damage,
+				GetInstigator()->GetController(),
+				this,
+				UDamageType::StaticClass()
+			);
+			HitInterface->GetHit(Hit.ImpactPoint);
+		}
+
+		IgnoreActors.AddUnique(HitActor);
 	}
 }
 
@@ -70,6 +129,7 @@ void AOni::GetHit(const FVector& ImpactPoint)
 	{
 		FName Section = CalculateHitDirection(ImpactPoint);
 		PlayAnimation(Section, HitReact);
+		GetWorldTimerManager().ClearTimer(PatrolTimer);
 	}
 	else
 	{
@@ -186,7 +246,10 @@ void AOni::StartChasing()
 
 void AOni::Attack()
 {
-	PlayAnimation(TEXT("Default"), AttackMontage);
+	if (Alive != ECharacterAlive::ECA_Dead)
+	{
+		PlayAnimation(TEXT("Default"), AttackMontage);
+	}
 }
 
 void AOni::StartAttackTimer()
@@ -258,7 +321,6 @@ void AOni::Die()
 	SpawnHealthBar(false);
 	PlayAnimation(TEXT("Default"), DieAnimation);
 	Alive = ECharacterAlive::ECA_Dead;
-	State = EEnemyState::EES_Dead;
 }
 
 void AOni::PlayAnimation(const FName& Section, UAnimMontage* Montage)

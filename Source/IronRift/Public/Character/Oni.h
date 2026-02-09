@@ -22,6 +22,8 @@ public:
 	AOni();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+	TArray<AActor*> IgnoreActors;
+	void AttackTrace();
 	/*
 	* GetHit
 	*/
@@ -29,6 +31,12 @@ public:
 	FName CalculateHitDirection(const FVector& ImpactPoint);
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
+	/*
+	* Getter & Setter
+	*/
+	EEnemyState GetState() { return State; }
+	void Engage() { State = EEnemyState::EES_Engaged; }
+	void Disengage() { State = EEnemyState::EES_Unoccupied; }
 protected:
 	/*
 	* Patrol
@@ -120,9 +128,14 @@ private:
 	UPROPERTY(EditAnywhere)
 	double ChaseSpeed = 500.f;
 	UPROPERTY(EditAnywhere)
-	float AttackMin = 2.f;
+	float AttackMin = 0.5f;
 	UPROPERTY(EditAnywhere)
-	float AttackMax = 5.f;
+	float AttackMax = 1.5f;
 	UPROPERTY(EditInstanceOnly)
 	TArray<AActor*>PatrolTargets;
+	UPROPERTY(VisibleAnywhere)
+	USceneComponent* BoxTraceStart;
+	UPROPERTY(VisibleAnywhere)
+	USceneComponent* BoxTraceEnd;
+	float Damage = 25.f;
 };

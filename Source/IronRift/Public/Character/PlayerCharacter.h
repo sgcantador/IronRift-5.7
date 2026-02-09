@@ -29,6 +29,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetWeaponCollision(ECollisionEnabled::Type Collision);
 	virtual void GetHit(const FVector& ImpactPoint) override;
+	ABaseWeapon* GetWeapon() { return EquippedWeapon; }
 protected:
 	/*
 	* MOVEMENT

@@ -22,12 +22,9 @@ public:
 	void AttachMeshToSocket(USceneComponent* InParent, const FName& InSocketName);
 	UBoxComponent* GetWeaponBox();
 	TArray<AActor*> IgnoreActors;
-
+	void DoAttackTrace();
 protected:
 	virtual void BeginPlay() override;
-	UFUNCTION()
-	void OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
-
 private:
 	UPROPERTY(VisibleAnywhere)
 	UBoxComponent* WeaponBox;
@@ -36,5 +33,5 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	USceneComponent* BoxTraceEnd;
 	UPROPERTY(EditAnywhere)
-	float Damage = 25;
+	float Damage = 25.f;
 };

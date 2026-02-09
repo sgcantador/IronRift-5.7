@@ -19,9 +19,9 @@ ABaseWeapon::ABaseWeapon()
 	WeaponBox->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
 
 	BoxTraceStart = CreateDefaultSubobject<USceneComponent>(TEXT("StartPoint"));
-	BoxTraceStart->SetupAttachment(GetRootComponent());
+	BoxTraceStart->SetupAttachment(GetRootComponent(),TEXT("Start"));
 	BoxTraceEnd = CreateDefaultSubobject<USceneComponent>(TEXT("EndPoint"));
-	BoxTraceEnd->SetupAttachment(GetRootComponent());
+	BoxTraceEnd->SetupAttachment(GetRootComponent(),TEXT("End"));
 }
 
 void ABaseWeapon::Equip(USceneComponent* InParent, FName InSocketName)
@@ -52,13 +52,7 @@ UBoxComponent* ABaseWeapon::GetWeaponBox()
 	return WeaponBox;
 }
 
-void ABaseWeapon::BeginPlay()
-{
-	Super::BeginPlay();
-	WeaponBox->OnComponentBeginOverlap.AddDynamic(this, &ABaseWeapon::OnBoxOverlap);
-}
-
-void ABaseWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+void ABaseWeapon::DoAttackTrace()
 {
 	const FVector Start = BoxTraceStart->GetComponentLocation();
 	const FVector End = BoxTraceEnd->GetComponentLocation();
@@ -69,6 +63,7 @@ void ABaseWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor*
 		ActorsToIgnore.AddUnique(Actor);
 	}
 	ActorsToIgnore.Add(this);
+	ActorsToIgnore.Add(GetOwner());
 	TArray<FHitResult> BoxHit;
 	UKismetSystemLibrary::BoxTraceMulti(
 		this,
@@ -86,23 +81,29 @@ void ABaseWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor*
 	for (const FHitResult& Hit : BoxHit)
 	{
 		AActor* HitActor = Hit.GetActor();
-		if (!HitActor) continue;
+		if (!HitActor || HitActor->ActorHasTag(TEXT("Player"))) continue;
 
 		if (IgnoreActors.Contains(HitActor)) continue;
 
-		// Damage
-		UGameplayStatics::ApplyDamage(
-			HitActor,
-			Damage,
-			GetInstigator()->GetController(),
-			this,
-			UDamageType::StaticClass()
-		);
+		
 		if (IHitInterface* HitInterface = Cast<IHitInterface>(HitActor))
 		{
+			UGameplayStatics::ApplyDamage(
+				HitActor,
+				Damage,
+				GetInstigator()->GetController(),
+				this,
+				UDamageType::StaticClass()
+			);
 			HitInterface->GetHit(Hit.ImpactPoint);
 		}
 
 		IgnoreActors.AddUnique(HitActor);
 	}
 }
+
+void ABaseWeapon::BeginPlay()
+{
+	Super::BeginPlay();
+}
+
