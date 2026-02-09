@@ -11,6 +11,7 @@ class UAnimMontage;
 class UHealthBarComponent;
 class AAIController;
 class UPawnSensingComponent;
+class UBoxComponent;
 
 UCLASS()
 class IRONRIFT_API AOni : public ABaseCharacter
@@ -28,6 +29,7 @@ public:
 	virtual void GetHit(const FVector& ImpactPoint) override;
 	FName CalculateHitDirection(const FVector& ImpactPoint);
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+	TArray<AActor*> IgnoreActors;
 
 protected:
 	/*
@@ -45,6 +47,8 @@ protected:
 	void CheckCombatTarget();
 	void StartChasing();
 	void Attack();
+	UFUNCTION()
+	void OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 	/*
 	* Timers
 	*/
@@ -59,6 +63,7 @@ protected:
 	bool IsOutsideAttackRadious();
 	bool IsOutsideCombatRadious();
 	bool InTargetRange(AActor* Target, double Radious);
+	bool CanAttack();
 	/*
 	* Helper Functions
 	*/
@@ -69,6 +74,13 @@ protected:
 	*/
 	virtual void Die();
 	virtual void PlayAnimation(const FName& Section, UAnimMontage* Montage);
+	/*
+	* Notify
+	*/
+	UFUNCTION(BlueprintCallable)
+	void AttackEnd();
+	UFUNCTION(BlueprintCallable)
+	void SetHitbox(ECollisionEnabled::Type Collision);
 private:
 	/*
 	* Montages
@@ -106,9 +118,17 @@ private:
 	AAIController* EnemyController;
 	UPROPERTY(VisibleAnywhere)
 	UPawnSensingComponent* PawnSensing;
+	UPROPERTY(VisibleAnywhere)
+	UBoxComponent* HitBox;
+	UPROPERTY(VisibleAnywhere)
+	USceneComponent* BoxTraceStart;
+	UPROPERTY(VisibleAnywhere)
+	USceneComponent* BoxTraceEnd;
 	/*
 	* Values
 	*/
+	UPROPERTY(EditAnywhere)
+	float Damage = 25.f;
 	UPROPERTY(EditAnywhere)
 	float CombatRadious = 1000.f;
 	UPROPERTY(EditAnywhere)
@@ -120,9 +140,9 @@ private:
 	UPROPERTY(EditAnywhere)
 	double ChaseSpeed = 500.f;
 	UPROPERTY(EditAnywhere)
-	float AttackMin = 2.f;
+	float AttackMin = 0.5f;
 	UPROPERTY(EditAnywhere)
-	float AttackMax = 5.f;
+	float AttackMax = 2.f;
 	UPROPERTY(EditInstanceOnly)
 	TArray<AActor*>PatrolTargets;
 };
