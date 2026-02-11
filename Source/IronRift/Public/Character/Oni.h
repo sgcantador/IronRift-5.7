@@ -34,7 +34,7 @@ public:
 	/*
 	* Getter & Setter
 	*/
-	EEnemyState GetState() { return State; }
+	FORCEINLINE EEnemyState GetState() { return State; }
 	void Engage() { State = EEnemyState::EES_Engaged; }
 	void Disengage() { State = EEnemyState::EES_Unoccupied; }
 protected:
@@ -137,5 +137,6 @@ private:
 	USceneComponent* BoxTraceStart;
 	UPROPERTY(VisibleAnywhere)
 	USceneComponent* BoxTraceEnd;
+	UPROPERTY(EditAnywhere)
 	float Damage = 25.f;
 };

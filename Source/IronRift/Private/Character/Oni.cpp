@@ -2,6 +2,7 @@
 
 
 #include "Character/Oni.h"
+#include "Character/PlayerCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Kismet/KismetMathLibrary.h"
@@ -89,7 +90,7 @@ void AOni::AttackTrace()
 		End,
 		FVector(20.f, 20.f, 20.f),
 		BoxTraceStart->GetComponentRotation(),
-		ETraceTypeQuery::TraceTypeQuery1,
+		UEngineTypes::ConvertToTraceType(ECC_GameTraceChannel1),
 		false,
 		ActorsToIgnore,
 		EDrawDebugTrace::None,
@@ -115,7 +116,14 @@ void AOni::AttackTrace()
 			);
 			HitInterface->GetHit(Hit.ImpactPoint);
 		}
-
+		if (HitActor->ActorHasTag("Player"))
+		{
+			APlayerCharacter* Player = Cast<APlayerCharacter>(HitActor);
+			if (Player && !(Player->IsAlive()))
+			{
+				CombatTarget = nullptr;
+			}
+		}
 		IgnoreActors.AddUnique(HitActor);
 	}
 }

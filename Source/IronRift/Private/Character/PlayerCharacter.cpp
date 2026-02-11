@@ -7,11 +7,14 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h" 
 #include "Components/BoxComponent.h"
+#include "AttributeComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Animation/AnimInstance.h"
 #include "BaseWeapon.h"
 #include "GroomComponent.h"
+#include "HUD/MainHUD.h"
+#include "HUD/HUDOverlay.h"
 
 APlayerCharacter::APlayerCharacter()
 {
@@ -65,6 +68,11 @@ void APlayerCharacter::Tick(float DeltaTime)
 
 	GroundSpeed = UKismetMathLibrary::VSizeXY(this->GetCharacterMovement()->Velocity);
 
+	if (Overlay && Attributes)
+	{
+		Overlay->SetStaminaPercent(Attributes->GetStaminaPercent());
+		Attributes->RegenerateStamina();
+	}
 }
 
 void APlayerCharacter::BeginPlay()
@@ -73,25 +81,91 @@ void APlayerCharacter::BeginPlay()
 	DefaultFriction = Movement->GroundFriction;
 	DefaultBraking = Movement->BrakingFrictionFactor;
 	Tags.Add(TEXT("Player"));
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (PlayerController)
+	{
+		AMainHUD* HUD = Cast<AMainHUD>(PlayerController->GetHUD());
+		if (HUD)
+		{
+			Overlay = HUD->GetOverlay();
+			if (Overlay && Attributes)
+			{
+				Overlay->SetHealthPercent(Attributes->GetHealthPercent());
+				Overlay->SetStaminaPercent(Attributes->GetStaminaPercent());
+			}
+		}
+	}
 }
 
-void APlayerCharacter::SetWeaponCollision(ECollisionEnabled::Type Collision)
+bool APlayerCharacter::IsAlive()
 {
-	if (EquippedWeapon && EquippedWeapon->GetWeaponBox())
-	{
-		EquippedWeapon->GetWeaponBox()->SetCollisionEnabled(Collision);
-		EquippedWeapon->IgnoreActors.Empty();
-	}
+	return Alive == ECharacterAlive::ECA_Alive;
 }
 
 void APlayerCharacter::GetHit(const FVector& ImpactPoint)
 {
 	Super::GetHit(ImpactPoint);
+
+	if(Attributes && Attributes->IsAlive())
+	{
+		FName Section = CalculateHitDirection(ImpactPoint);
+		Action = ECharacterAction::ECA_Stagger;
+		PlayAnimation(Section, HitReact); 
+	}
+	else
+	{
+		Die();
+	}
+	
+}
+
+FName APlayerCharacter::CalculateHitDirection(const FVector& ImpactPoint)
+{
+	return Super::CalculateHitDirection(ImpactPoint);
+}
+
+float APlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	if (Overlay && Attributes)
+	{
+		Overlay->SetHealthPercent(Attributes->GetHealthPercent());
+	}
+	
+	return DamageAmount;
+}
+
+void APlayerCharacter::PlayAnimation(const FName& Section, UAnimMontage* Montage)
+{
+	Super::PlayAnimation(Section, Montage);
+}
+
+void APlayerCharacter::Die()
+{
+	Super::Die();
+
+	SetLifeSpan(2.f);
+	EquippedWeapon->PlayerDeath();
+
+	if(DieMontage)
+	{ 
+		PlayAnimation(TEXT("Default"), DieMontage);
+	}
+	
+
+	Alive = ECharacterAlive::ECA_Dead;
+}
+
+void APlayerCharacter::Jump()
+{
+	if (Alive != ECharacterAlive::ECA_Alive) { return; }
+	Super::Jump();
 }
 
 void APlayerCharacter::MoveForward(float Speed)
 {
-	if (Action != ECharacterAction::ECA_Unoccupied) { return; }
+	if (Action != ECharacterAction::ECA_Unoccupied || Alive == ECharacterAlive::ECA_Dead) { return; }
 	if (Controller && (Speed != 0.f))
 	{
 		const FRotator ControlRotation = GetControlRotation();
@@ -103,7 +177,7 @@ void APlayerCharacter::MoveForward(float Speed)
 
 void APlayerCharacter::MoveRight(float Speed)
 {
-	if (Action != ECharacterAction::ECA_Unoccupied) { return; }
+	if (Action != ECharacterAction::ECA_Unoccupied || Alive == ECharacterAlive::ECA_Dead){ return; }
 	if (Controller && (Speed != 0.f))
 	{
 		const FRotator ControlRotation = GetControlRotation();
@@ -131,7 +205,7 @@ void APlayerCharacter::MouseY(float Speed)
 
 void APlayerCharacter::StartCrouch()
 {
-	if (Action != ECharacterAction::ECA_Unoccupied) { return; }
+	if (Action != ECharacterAction::ECA_Unoccupied || Alive == ECharacterAlive::ECA_Dead) { return; }
 	if (GroundSpeed > 400)
 	{
 		TrySlide();
@@ -149,6 +223,11 @@ void APlayerCharacter::StopCrouch()
 
 void APlayerCharacter::Sprint()
 {
+	if (Attributes)
+	{
+		if (Attributes->GetStamina() < RunningCost) { return; }
+		Attributes->ConsumeStamina(RunningCost);
+	}
 	Movement = GetCharacterMovement();
 	if (Movement)
 	{
@@ -190,6 +269,7 @@ void APlayerCharacter::EquipToHand(ABaseWeapon* OverlappingWeapon)
 {
 	OverlappingWeapon->Equip(GetMesh(), TEXT("RightHandSocket"));
 	EquippedWeapon = OverlappingWeapon;
+	OverlappingWeapon->SetOwner(this);
 	OverlappingItem = nullptr;
 	State = ECharacterState::ECS_Equipped;
 	OverlappingWeapon->SetOwner(this);
@@ -198,6 +278,7 @@ void APlayerCharacter::EquipToHand(ABaseWeapon* OverlappingWeapon)
 
 void APlayerCharacter::DrawWeapon()
 {
+	if (Alive == ECharacterAlive::ECA_Dead) { return; }
 	PlayDisarm(FName("Draw"));
 	Action = ECharacterAction::ECA_Equipping;
 	State = ECharacterState::ECS_Equipped;
@@ -205,6 +286,7 @@ void APlayerCharacter::DrawWeapon()
 
 void APlayerCharacter::SheathWeapon()
 {
+	if (Alive == ECharacterAlive::ECA_Dead) { return; }
 	PlayDisarm(FName("Sheath"));
 	Action = ECharacterAction::ECA_Equipping;
 	State = ECharacterState::ECS_Unequipped;
@@ -238,20 +320,41 @@ void APlayerCharacter::Attack()
 		AnimInstance->Montage_Play(AttackMontage);
 		if (GroundSpeed > 400) 
 		{
+			if (Attributes)
+			{
+				if (Attributes->GetStamina() < RunAttackCost) { return; }
+				Attributes->ConsumeStamina(RunAttackCost);
+			}
 			AnimInstance->Montage_JumpToSection(TEXT("Running"), AttackMontage);
+
 		}
 		else if (IsMovingBack())
 		{
+			if (Attributes)
+			{
+				if (Attributes->GetStamina() < NormalAttackCost) { return; }
+				Attributes->ConsumeStamina(NormalAttackCost);
+			}
 			AnimInstance->Montage_JumpToSection(TEXT("Backing"), AttackMontage);
 		}
 		else if (Action == ECharacterAction::ECA_Sliding)
 		{
+			if (Attributes)
+			{
+				if (Attributes->GetStamina() < RunAttackCost) { return; }
+				Attributes->ConsumeStamina(RunAttackCost);
+			}
 			AnimInstance->Montage_JumpToSection(TEXT("Slide"), AttackMontage);
 		}
 		else
 		{
 			GetWorldTimerManager().ClearTimer(ResetCombo);
 			GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 2.f);
+			if (Attributes)
+			{
+				if (Attributes->GetStamina() < NormalAttackCost) { return; }
+				Attributes->ConsumeStamina(NormalAttackCost);
+			}
 			AnimInstance->Montage_JumpToSection(AttackSection, AttackMontage);
 			SelectAttack();
 		}
@@ -261,7 +364,7 @@ void APlayerCharacter::Attack()
 
 bool APlayerCharacter::CanAttack(UAnimInstance* AnimInstance)
 {
-	return State == ECharacterState::ECS_Equipped && AnimInstance && AttackMontage && Action == ECharacterAction::ECA_Unoccupied;
+	return State == ECharacterState::ECS_Equipped && AnimInstance && AttackMontage && Action == ECharacterAction::ECA_Unoccupied && Alive == ECharacterAlive::ECA_Alive;
 }
 
 void APlayerCharacter::SelectAttack()
@@ -304,6 +407,11 @@ void APlayerCharacter::HeavyAttack()
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 	if (CanAttack(AnimInstance))
 	{
+		if (Attributes)
+		{
+			if (Attributes->GetStamina() < HeavyCost) { return; }
+			Attributes->ConsumeStamina(HeavyCost);
+		}
 		AnimInstance->Montage_Play(AttackMontage);
 		AnimInstance->Montage_JumpToSection(TEXT("Charged"), AttackMontage);
 	}
@@ -318,7 +426,7 @@ void APlayerCharacter::TrySlide()
 
 bool APlayerCharacter::CannotSlide()
 {
-	return Action == ECharacterAction::ECA_Sliding || GroundSpeed < 360 || !Movement->IsMovingOnGround();
+	return Action == ECharacterAction::ECA_Sliding || GroundSpeed < 360 || !Movement->IsMovingOnGround() || Alive == ECharacterAlive::ECA_Dead;
 }
 
 void APlayerCharacter::StartSlide()
@@ -366,6 +474,11 @@ void APlayerCharacter::Arm()
 }
 
 void APlayerCharacter::FinishDisarm()
+{
+	Action = ECharacterAction::ECA_Unoccupied;
+}
+
+void APlayerCharacter::FinishStagger()
 {
 	Action = ECharacterAction::ECA_Unoccupied;
 }

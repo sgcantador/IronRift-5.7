@@ -9,6 +9,7 @@
 class USkeletalMeshComponent;
 class UBoxComponent;
 class USceneComponent;
+class APlayerCharacter;
 
 UCLASS()
 class IRONRIFT_API ABaseWeapon : public AItem
@@ -18,20 +19,19 @@ class IRONRIFT_API ABaseWeapon : public AItem
 public:
 	ABaseWeapon();
 	void Equip(USceneComponent* InParent, FName InSocketName);
-	virtual void OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult) override;
 	void AttachMeshToSocket(USceneComponent* InParent, const FName& InSocketName);
-	UBoxComponent* GetWeaponBox();
+	void SetOwner(APlayerCharacter* PlayerOwner);
 	TArray<AActor*> IgnoreActors;
 	void DoAttackTrace();
+	void PlayerDeath();
 protected:
 	virtual void BeginPlay() override;
 private:
-	UPROPERTY(VisibleAnywhere)
-	UBoxComponent* WeaponBox;
 	UPROPERTY(VisibleAnywhere)
 	USceneComponent* BoxTraceStart;
 	UPROPERTY(VisibleAnywhere)
 	USceneComponent* BoxTraceEnd;
 	UPROPERTY(EditAnywhere)
 	float Damage = 25.f;
+	APlayerCharacter* Owner;
 };

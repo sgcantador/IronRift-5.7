@@ -12,12 +12,6 @@
 
 ABaseWeapon::ABaseWeapon()
 {
-	WeaponBox = CreateDefaultSubobject<UBoxComponent>(TEXT("WeaponBox"));
-	WeaponBox->SetupAttachment(GetRootComponent());
-	WeaponBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	WeaponBox->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Overlap);
-	WeaponBox->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
-
 	BoxTraceStart = CreateDefaultSubobject<USceneComponent>(TEXT("StartPoint"));
 	BoxTraceStart->SetupAttachment(GetRootComponent(),TEXT("Start"));
 	BoxTraceEnd = CreateDefaultSubobject<USceneComponent>(TEXT("EndPoint"));
@@ -36,20 +30,15 @@ void ABaseWeapon::Equip(USceneComponent* InParent, FName InSocketName)
 	}
 }
 
-void ABaseWeapon::OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
-{
-	Super::OnBeginOverlap(OverlappedComponent, OtherActor, OtherComp, OtherBodyIndex, bFromSweep, SweepResult);
-}
-
 void ABaseWeapon::AttachMeshToSocket(USceneComponent* InParent, const FName& InSocketName)
 {
 	FAttachmentTransformRules TransformRules(EAttachmentRule::SnapToTarget, true);
 	ItemMesh->AttachToComponent(InParent, TransformRules, InSocketName);
 }
 
-UBoxComponent* ABaseWeapon::GetWeaponBox()
+void ABaseWeapon::SetOwner(APlayerCharacter* PlayerOwner)
 {
-	return WeaponBox;
+	Owner = PlayerOwner;
 }
 
 void ABaseWeapon::DoAttackTrace()
@@ -71,7 +60,7 @@ void ABaseWeapon::DoAttackTrace()
 		End,
 		FVector(20.f, 20.f, 20.f),
 		BoxTraceStart->GetComponentRotation(),
-		ETraceTypeQuery::TraceTypeQuery1,
+		UEngineTypes::ConvertToTraceType(ECC_GameTraceChannel1),
 		false,
 		ActorsToIgnore,
 		EDrawDebugTrace::None,
@@ -107,3 +96,10 @@ void ABaseWeapon::BeginPlay()
 	Super::BeginPlay();
 }
 
+void ABaseWeapon::PlayerDeath()
+{
+	if (Owner && !(Owner->IsAlive()))
+	{
+		SetLifeSpan(2.f);
+	}
+}

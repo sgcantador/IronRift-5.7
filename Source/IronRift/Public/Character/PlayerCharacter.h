@@ -14,6 +14,7 @@ class UCharacterMovementComponent;
 class UAnimMontage;
 class UGroomComponent;
 class ABaseWeapon;
+class UHUDOverlay;
 
 UCLASS()
 class IRONRIFT_API APlayerCharacter : public ABaseCharacter
@@ -26,11 +27,19 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void BeginPlay() override;
 	FORCEINLINE void SetOverlappingItem(AItem* Item) { OverlappingItem = Item; }
-	UFUNCTION(BlueprintCallable)
-	void SetWeaponCollision(ECollisionEnabled::Type Collision);
+	FORCEINLINE ABaseWeapon* GetWeapon() { return EquippedWeapon; }
+	bool IsAlive();
+
+	/*
+	* GetHit
+	*/
 	virtual void GetHit(const FVector& ImpactPoint) override;
-	ABaseWeapon* GetWeapon() { return EquippedWeapon; }
+	virtual FName CalculateHitDirection(const FVector& ImpactPoint);
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 protected:
+	virtual void PlayAnimation(const FName& Section, UAnimMontage* Montage);
+	virtual void Die();
+	virtual void Jump() override;
 	/*
 	* MOVEMENT
 	*/
@@ -86,6 +95,8 @@ protected:
 	void Arm();
 	UFUNCTION(BlueprintCallable)
 	void FinishDisarm();
+	UFUNCTION(BlueprintCallable)
+	void FinishStagger();
 
 	/*
 	* STATES
@@ -94,7 +105,10 @@ protected:
 	ECharacterState State = ECharacterState::ECS_Unequipped;
 	UPROPERTY(BlueprintReadWrite)
 	ECharacterAction Action = ECharacterAction::ECA_Unoccupied;
+	UPROPERTY(BlueprintReadOnly)
+	ECharacterAlive Alive = ECharacterAlive::ECA_Alive;
 private:
+	UHUDOverlay* Overlay;
 	/*
 	* CAMERA
 	*/
@@ -112,6 +126,10 @@ private:
 	UAnimMontage* DisarmMontage;
 	UPROPERTY(EditAnywhere)
 	UAnimMontage* SlideMontage;
+	UPROPERTY(EditAnywhere)
+	UAnimMontage* HitReact;
+	UPROPERTY(EditAnywhere)
+	UAnimMontage* DieMontage;
 
 	/*
 	* CHARACTER
@@ -148,5 +166,13 @@ private:
 	float SlideFriction = 0.1f;
 	float DefaultFriction;
 	float DefaultBraking;
+
+	/*
+	* Values
+	*/
+	float RunningCost = 5.f;
+	float RunAttackCost = 30.f;
+	float NormalAttackCost = 20.f;
+	float HeavyCost = 50.f;
 
 };

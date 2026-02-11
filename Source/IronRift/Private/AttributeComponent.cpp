@@ -24,6 +24,16 @@ void UAttributeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 
 }
 
+void UAttributeComponent::ConsumeStamina(float StaminaConsumption)
+{
+	Stamina = FMath::Clamp(Stamina - StaminaConsumption, 0, MaxStamina);
+}
+
+void UAttributeComponent::RegenerateStamina()
+{
+	Stamina = FMath::Clamp(Stamina + 0.05f, 0, MaxStamina);
+}
+
 void UAttributeComponent::RecieveDamage(float Damage)
 {
 	Health = FMath::Clamp(Health - Damage, 0.f, MaxHealth);

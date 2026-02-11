@@ -15,9 +15,13 @@ class IRONRIFT_API UAttributeComponent : public UActorComponent
 public:	
 	UAttributeComponent();
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
-	float GetHealthPercent() { return Health / MaxHealth; }
+	FORCEINLINE float GetHealthPercent() { return Health / MaxHealth; }
+	FORCEINLINE float GetStaminaPercent() { return Stamina / MaxStamina; }
+	FORCEINLINE float GetStamina() { return Stamina; }
+	void ConsumeStamina(float StaminaConsumption);
+	void RegenerateStamina();
 	void RecieveDamage(float Damage);
-	bool IsAlive() { return Health > 0.f; }
+	FORCEINLINE bool IsAlive() { return Health > 0.f; }
 
 protected:
 
@@ -30,4 +34,6 @@ private:
 	float MaxHealth;
 	UPROPERTY(EditAnywhere)
 	float Stamina;
+	UPROPERTY(EditAnywhere)
+	float MaxStamina;
 };
