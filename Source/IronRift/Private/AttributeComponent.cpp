@@ -29,9 +29,9 @@ void UAttributeComponent::ConsumeStamina(float StaminaConsumption)
 	Stamina = FMath::Clamp(Stamina - StaminaConsumption, 0, MaxStamina);
 }
 
-void UAttributeComponent::RegenerateStamina()
+void UAttributeComponent::RegenerateStamina(float StaminaRegen)
 {
-	Stamina = FMath::Clamp(Stamina + 0.05f, 0, MaxStamina);
+	Stamina = FMath::Clamp(Stamina + StaminaRegen, 0, MaxStamina);
 }
 
 void UAttributeComponent::RecieveDamage(float Damage)

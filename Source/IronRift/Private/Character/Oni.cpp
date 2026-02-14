@@ -49,6 +49,8 @@ void AOni::BeginPlay()
 	EnemyController = Cast<AAIController>(GetController());
 	MoveToTarget(PatrolTarget);
 
+	Tags.Add(TEXT("Enemy"));
+
 	//Bind the delegate so PawnSeen works
 	if (PawnSensing)
 	{

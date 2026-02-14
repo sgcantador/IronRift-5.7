@@ -71,7 +71,7 @@ void APlayerCharacter::Tick(float DeltaTime)
 	if (Overlay && Attributes)
 	{
 		Overlay->SetStaminaPercent(Attributes->GetStaminaPercent());
-		Attributes->RegenerateStamina();
+		Attributes->RegenerateStamina(10.f * DeltaTime);
 	}
 }
 
@@ -348,13 +348,13 @@ void APlayerCharacter::Attack()
 		}
 		else
 		{
-			GetWorldTimerManager().ClearTimer(ResetCombo);
-			GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 2.f);
 			if (Attributes)
 			{
 				if (Attributes->GetStamina() < NormalAttackCost) { return; }
 				Attributes->ConsumeStamina(NormalAttackCost);
 			}
+			GetWorldTimerManager().ClearTimer(ResetCombo);
+			GetWorldTimerManager().SetTimer(ResetCombo, this, &APlayerCharacter::AttackReset, 2.f);
 			AnimInstance->Montage_JumpToSection(AttackSection, AttackMontage);
 			SelectAttack();
 		}
@@ -414,8 +414,8 @@ void APlayerCharacter::HeavyAttack()
 		}
 		AnimInstance->Montage_Play(AttackMontage);
 		AnimInstance->Montage_JumpToSection(TEXT("Charged"), AttackMontage);
+		Action = ECharacterAction::ECA_Attacking;
 	}
-	Action = ECharacterAction::ECA_Attacking;
 }
 
 void APlayerCharacter::TrySlide()

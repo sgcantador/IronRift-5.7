@@ -19,7 +19,7 @@ public:
 	FORCEINLINE float GetStaminaPercent() { return Stamina / MaxStamina; }
 	FORCEINLINE float GetStamina() { return Stamina; }
 	void ConsumeStamina(float StaminaConsumption);
-	void RegenerateStamina();
+	void RegenerateStamina(float StaminaRegen);
 	void RecieveDamage(float Damage);
 	FORCEINLINE bool IsAlive() { return Health > 0.f; }
 
